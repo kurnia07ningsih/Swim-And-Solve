@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MathSplash! — Arena Lomba Renang Matematika</title>
+  <!-- Firebase Compat SDK v10 (Berjalan mulus di file lokal maupun GitHub Pages) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --accent: #f59e0b;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --bg: #f0f9ff;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 100%); color: var(--text); min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* Layout & Cards */
+    .container { max-width: 1080px; margin: 0 auto; padding: 20px; }
+    .card {
+      background: var(--card); border-radius: 18px; padding: 24px;
+      box-shadow: 0 10px 25px rgba(2, 132, 199, 0.1); border: 1px solid #bae6fd;
+    }
+    .header-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 12px; margin-bottom: 20px; padding: 14px 20px; background: #fff;
+      border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.35rem; font-weight: 800; color: var(--primary-dark); }
+
+    /* Buttons & Inputs */
+    button {
+      cursor: pointer; border: none; border-radius: 12px; padding: 11px 18px;
+      font-weight: 700; font-size: 0.95rem; transition: all 0.2s; display: inline-flex;
+      align-items: center; justify-content: center; gap: 8px;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-warning { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #f8fafc; color: var(--text); border: 2px solid #cbd5e1; }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-sm { padding: 7px 12px; font-size: 0.85rem; border-radius: 9px; }
+
+    label { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; color: #334155; }
+    input[type="text"], input[type="password"], textarea, select {
+      width: 100%; padding: 11px 14px; border: 2px solid #cbd5e1; border-radius: 12px;
+      font-size: 0.98rem; outline: none; transition: border-color 0.2s; background: #fff;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--primary); }
+    .form-group { margin-bottom: 16px; }
+
+    /* Alert Banner */
+    .config-warning {
+      background: #fef2f2; border: 2px solid #ef4444; color: #991b1b; padding: 14px 18px;
+      border-radius: 14px; margin-bottom: 18px; font-size: 0.92rem; line-height: 1.5;
+    }
+
+    /* Gerbang Masuk: Character & Color Picker */
+    .gate-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px; align-items: start; }
+    @media (max-width: 768px) { .gate-grid { grid-template-columns: 1fr; } }
+
+    .char-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .char-option {
+      border: 2px solid #e2e8f0; border-radius: 14px; padding: 10px 6px; text-align: center;
+      cursor: pointer; background: #f8fafc; transition: all 0.2s;
+    }
+    .char-option.active { border-color: var(--primary); background: #e0f2fe; transform: translateY(-2px); }
+    .char-option span { display: block; font-size: 0.82rem; font-weight: 700; margin-top: 4px; }
+
+    .color-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+    .color-btn {
+      width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff;
+      box-shadow: 0 0 0 2px #cbd5e1; cursor: pointer; transition: transform 0.2s;
+    }
+    .color-btn.active { box-shadow: 0 0 0 3px var(--primary-dark); transform: scale(1.12); }
+
+    .preview-pool {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); border-radius: 16px;
+      padding: 28px 20px; text-align: center; color: #fff; position: relative; overflow: hidden;
+    }
+    .preview-pool::after {
+      content: "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"; position: absolute; bottom: 8px; left: 0;
+      width: 100%; letter-spacing: 4px; opacity: 0.45; font-weight: bold;
+    }
+
+    /* Modal Mode Guru */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: flex;
+      align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .modal-box { background: #fff; border-radius: 20px; max-width: 440px; width: 100%; padding: 24px; }
+    .tab-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+    .tab-btn { background: #f1f5f9; color: #475569; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    /* Dasbor Kelola Soal Guru */
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    @media (max-width: 860px) { .dash-grid { grid-template-columns: 1fr; } }
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .img-preview-box {
+      margin-top: 10px; padding: 10px; border: 2px dashed #94a3b8; border-radius: 12px;
+      text-align: center; background: #f8fafc;
+    }
+    .img-preview-box img { max-height: 150px; max-width: 100%; border-radius: 8px; }
+    .q-item {
+      border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; margin-bottom: 12px;
+      background: #f8fafc;
+    }
+    .q-badge {
+      display: inline-block; background: #dcfce7; color: #166534; padding: 3px 10px;
+      border-radius: 99px; font-size: 0.8rem; font-weight: 700; margin-top: 6px;
+    }
+
+    /* Live Arena Lomba Renang */
+    .arena-banner {
+      background: #0f172a; color: #fff; border-radius: 18px; padding: 18px 24px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      margin-bottom: 18px;
+    }
+    .room-pill {
+      background: #facc15; color: #0f172a; padding: 6px 16px; border-radius: 12px;
+      font-size: 1.3rem; font-weight: 900; letter-spacing: 2px;
+    }
+    .pool-container {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%); border-radius: 20px;
+      padding: 18px 24px 24px; border: 5px solid #0369a1; position: relative; overflow: hidden;
+    }
+    .pool-markers {
+      display: flex; justify-content: space-between; color: #e0f2fe; font-weight: 800;
+      font-size: 0.85rem; margin-bottom: 10px; padding: 0 42px 0 12px;
+    }
+    .swim-lane {
+      position: relative; height: 78px; background: rgba(255, 255, 255, 0.14);
+      border-bottom: 2px dashed rgba(255, 255, 255, 0.45); border-radius: 10px;
+      margin-bottom: 10px; display: flex; align-items: center;
+    }
+    .finish-line {
+      position: absolute; right: 36px; top: 0; bottom: 0; width: 8px;
+      background: repeating-linear-gradient(0deg, #fff, #fff 8px, #0f172a 8px, #0f172a 16px);
+      z-index: 1;
+    }
+    .swimmer-unit {
+      position: absolute; left: 2%; top: 8px; z-index: 5;
+      transition: left 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex; flex-direction: column; align-items: center; width: 92px;
+    }
+    .swimmer-tag {
+      background: rgba(15, 23, 42, 0.85); color: #fff; font-size: 0.74rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 99px; white-space: nowrap; margin-bottom: 2px;
+    }
+    .swimmer-sprite { transition: transform 0.3s; position: relative; }
+
+    /* Efek Hampir Tenggelam saat Jawaban Salah */
+    @keyframes sinkWobble {
+      0% { transform: translateY(0) rotate(0deg); }
+      20% { transform: translateY(14px) rotate(-24deg); }
+      45% { transform: translateY(20px) rotate(22deg); }
+      70% { transform: translateY(16px) rotate(-16deg); }
+      100% { transform: translateY(0) rotate(0deg); }
+    }
+    .sinking .swimmer-sprite {
+      animation: sinkWobble 2.4s ease-in-out;
+      filter: drop-shadow(0 6px 4px rgba(0, 40, 80, 0.6));
+    }
+    .splash-bubble {
+      position: absolute; top: -24px; background: #ef4444; color: #fff; font-size: 0.72rem;
+      font-weight: 800; padding: 3px 8px; border-radius: 8px; white-space: nowrap;
+      animation: popFade 2.4s forwards; z-index: 10;
+    }
+    @keyframes popFade {
+      0% { opacity: 0; transform: translateY(6px); }
+      15% { opacity: 1; transform: translateY(0); }
+      85% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-6px); }
+    }
+
+    /* Layar Siswa Bermain */
+    .quiz-option-btn {
+      width: 100%; text-align: left; justify-content: flex-start; padding: 15px 18px;
+      background: #f8fafc; border: 2px solid #cbd5e1; color: var(--text); font-size: 1rem;
+      margin-bottom: 10px;
+    }
+    .quiz-option-btn:hover { border-color: var(--primary); background: #e0f2fe; }
+    .feedback-toast {
+      padding: 14px 18px; border-radius: 14px; font-weight: 700; margin-top: 12px; text-align: center;
+    }
+
+    /* Tampilan 4: Podium Juara */
+    .podium-stage {
+      display: flex; justify-content: center; align-items: flex-end; gap: 14px;
+      margin: 28px auto 32px; max-width: 680px; min-height: 270px;
+    }
+    .podium-col { flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .podium-block {
+      width: 100%; border-radius: 16px 16px 0 0; color: #fff; font-weight: 900;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      padding: 12px 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    .rank-1 .podium-block { height: 155px; background: linear-gradient(180deg, #f59e0b, #d97706); }
+    .rank-2 .podium-block { height: 118px; background: linear-gradient(180deg, #94a3b8, #64748b); }
+    .rank-3 .podium-block { height: 92px; background: linear-gradient(180deg, #d97706, #92400e); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f1f5f9; font-weight: 800; color: #334155; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Peringatan Otomatis jika firebaseConfig belum diisi -->
+  <div id="firebase-warning" class="config-warning hidden">
+    <strong>Perhatian Konfigurasi Firebase:</strong> Anda belum menempelkan kode <code>firebaseConfig</code> pada baris skrip bagian bawah file <code>index.html</code> ini. Silakan tempelkan konfigurasi dari Firebase Console agar fitur multiplayer berjalan.
+  </div>
+
+  <!-- Header Utama -->
+  <div class="header-bar">
+    <div class="brand">🏊‍♂️ MathSplash! <span style="font-size:0.85rem;font-weight:600;color:#64748b;">Lomba Renang Matematika</span></div>
+    <div id="header-actions">
+      <button class="btn-outline btn-sm" onclick="openTeacherModal()">🔐 Mode Guru</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TAMPILAN 1: GERBANG MASUK (SISWA & AKSES MODE GURU)
+  ========================================================== -->
+  <section id="view-gate" class="gate-grid">
+    <div class="card">
+      <h2 style="margin-bottom:6px;">Masuk ke Kolam Lomba</h2>
+      <p style="color:var(--muted); margin-bottom:18px; font-size:0.92rem;">Masukkan nama, kode room dari guru, lalu pilih perenang andalanmu!</p>
+
+      <div class="form-group">
+        <label>Nama Peserta Didik</label>
+        <input type="text" id="student-name" placeholder="Contoh: Rina Sari" maxlength="20" />
+      </div>
+
+      <div class="form-group">
+        <label>Kode Room</label>
+        <input type="text" id="student-room" placeholder="Contoh: MTK01" style="text-transform:uppercase; font-weight:800; letter-spacing:1px;" maxlength="12" />
+      </div>
+
+      <div class="form-group">
+        <label>1. Pilih Karakter Perenang</label>
+        <div class="char-grid" id="char-selector">
+          <div class="char-option active" data-char="duck" onclick="selectChar('duck')">
+            <div id="thumb-duck"></div><span>Bebek</span>
+          </div>
+          <div class="char-option" data-char="frog" onclick="selectChar('frog')">
+            <div id="thumb-frog"></div><span>Katak</span>
+          </div>
+          <div class="char-option" data-char="turtle" onclick="selectChar('turtle')">
+            <div id="thumb-turtle"></div><span>Kura-kura</span>
+          </div>
+          <div class="char-option" data-char="swan" onclick="selectChar('swan')">
+            <div id="thumb-swan"></div><span>Angsa</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>2. Pilih Warna Karakter</label>
+        <div class="color-grid" id="color-selector">
+          <button type="button" class="color-btn active" data-color="yellow" style="background:#facc15;" title="Kuning Cerah" onclick="selectColor('yellow')"></button>
+          <button type="button" class="color-btn" data-color="blue" style="background:#38bdf8;" title="Biru Laut" onclick="selectColor('blue')"></button>
+          <button type="button" class="color-btn" data-color="green" style="background:#4ade80;" title="Hijau Mint" onclick="selectColor('green')"></button>
+          <button type="button" class="color-btn" data-color="pink" style="background:#f472b6;" title="Merah Muda" onclick="selectColor('pink')"></button>
+        </div>
+      </div>
+
+      <button class="btn-primary" style="width:100%; padding:14px; font-size:1.05rem;" onclick="joinGameAsStudent()">
+        🚀 Masuk Lomba Renang
+      </button>
+    </div>
+
+    <div class="card" style="text-align:center;">
+      <h3 style="margin-bottom:12px;">Pratinjau Atlet Renangmu</h3>
+      <div class="preview-pool">
+        <div id="gate-char-preview" style="display:inline-block; transform:scale(1.5); margin:14px 0;"></div>
+        <div id="gate-label-preview" style="font-weight:800; font-size:1.05rem; margin-top:8px;">Bebek — Kuning Cerah</div>
+      </div>
+      <div style="margin-top:18px; text-align:left; background:#f8fafc; padding:14px; border-radius:12px; font-size:0.88rem; color:#475569; line-height:1.55;">
+        <strong>Aturan Main:</strong>
+        <ul style="padding-left:18px; margin-top:4px;">
+          <li>Setiap jawaban <strong>benar</strong> membuat karaktermu berenang maju menuju garis finis.</li>
+          <li>Jika jawaban <strong>salah</strong>, karaktermu akan oleng dan hampir tenggelam di tempat!</li>
+          <li>3 perenang tercepat dengan skor tertinggi naik ke Podium Juara.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TAMPILAN 2: DASBOR KELOLA SOAL (MODE GURU)
+  ========================================================== -->
+  <section id="view-teacher-dashboard" class="hidden">
+    <div class="card" style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <span style="font-size:0.82rem; font-weight:700; color:var(--primary);">DASBOR KELOLA SOAL GURU</span>
+        <h2 id="dash-room-title">Room: -</h2>
+        <p style="font-size:0.88rem; color:var(--muted);">Kode Room: <strong id="dash-room-code">-</strong> | PIN Akses: <strong id="dash-room-pin">-</strong></p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-outline" onclick="exitToGate()">Keluar Room</button>
+        <button class="btn-success" onclick="goToLiveArena()">🏊‍♂️ Buka Live Arena Lomba →</button>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <!-- Form Input / Edit Soal -->
+      <div class="card">
+        <h3 id="form-q-heading" style="margin-bottom:14px;">➕ Tambah Soal Baru</h3>
+        <input type="hidden" id="edit-q-id" value="" />
+
+        <div class="form-group">
+          <label>Teks Pertanyaan Matematika</label>
+          <textarea id="q-text" rows="3" placeholder="Tuliskan soal cerita atau persamaan matematika di sini..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Unggah Foto / Gambar Soal (Opsional — Kompresi Otomatis)</label>
+          <input type="file" id="q-image-input" accept="image/*" onchange="handleImageUpload(event)" />
+          <div id="q-image-preview-wrap" class="img-preview-box hidden">
+            <img id="q-image-preview" src="" alt="Pratinjau Gambar Soal" />
+            <div style="margin-top:8px;">
+              <button type="button" class="btn-danger btn-sm" onclick="clearSelectedImage()">Hapus Gambar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Pilihan Jawaban (A – D)</label>
+          <div class="options-grid">
+            <input type="text" id="opt-A" placeholder="Opsi A" />
+            <input type="text" id="opt-B" placeholder="Opsi B" />
+            <input type="text" id="opt-C" placeholder="Opsi C" />
+            <input type="text" id="opt-D" placeholder="Opsi D" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Kunci Jawaban Benar</label>
+          <select id="q-correct">
+            <option value="A">Pilihan A</option>
+            <option value="B">Pilihan B</option>
+            <option value="C">Pilihan C</option>
+            <option value="D">Pilihan D</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+          <button class="btn-primary" style="flex:1;" onclick="saveQuestion()">💾 Simpan Soal</button>
+          <button id="cancel-edit-btn" class="btn-outline hidden" onclick="resetQuestionForm()">Batal Edit</button>
+        </div>
+      </div>
+
+      <!-- Daftar Soal Tersimpan -->
+      <div class="card">
+        <h3 style="margin-bottom:14px;">📋 Daftar Soal dalam Room (<span id="q-count">0</span>)</h3>
+        <div id="question-list-container" style="max-height:560px; overflow-y:auto;">
+          <p style="color:var(--muted);">Belum ada soal. Tambahkan soal di formulir sebelah kiri.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TAMPILAN 3: LIVE ARENA LOMBA RENANG (LAYAR PROYEKTOR GURU)
+  ========================================================== -->
+  <section id="view-live-arena" class="hidden">
+    <div class="arena-banner">
+      <div>
+        <div style="font-size:0.82rem; color:#94a3b8; font-weight:700;">LIVE ARENA LOMBA RENANG</div>
+        <div style="display:flex; align-items:center; gap:12px; margin-top:4px; flex-wrap:wrap;">
+          <span>Kode Room:</span>
+          <span class="room-pill" id="arena-room-code">MTK01</span>
+          <span id="arena-status-badge" style="background:#0284c7; padding:5px 12px; border-radius:99px; font-size:0.85rem; font-weight:700;">Menunggu Siswa</span>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-outline btn-sm" onclick="backToDashboard()">⚙️ Kelola Soal</button>
+        <button id="btn-start-race" class="btn-success" onclick="startRace()">▶️ Mulai Lomba</button>
+        <button id="btn-end-race" class="btn-warning" onclick="finishRace()">🏆 Akhiri & Lihat Podium</button>
+      </div>
+    </div>
+
+    <div class="pool-container">
+      <div class="pool-markers">
+        <span>START (0%)</span>
+        <span>25%</span>
+        <span>50%</span>
+        <span>75%</span>
+        <span>FINISH 🏁</span>
+      </div>
+      <div id="swim-lanes-container">
+        <div style="text-align:center; color:#fff; padding:40px 10px; font-weight:700;">
+          Menunggu peserta didik bergabung menggunakan Kode Room di atas...
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TAMPILAN SISWA SAAT BERMAIN / MENJAWAB SOAL
+  ========================================================== -->
+  <section id="view-student-play" class="hidden">
+    <div class="card" style="max-width:680px; margin:0 auto;">
+      <!-- Ruang Tunggu Lobi Siswa -->
+      <div id="student-lobby-box" style="text-align:center; padding:24px 10px;">
+        <div id="student-lobby-avatar" style="display:inline-block; transform:scale(1.4); margin-bottom:14px;"></div>
+        <h2 id="student-lobby-welcome">Halo, Siswa!</h2>
+        <p style="color:var(--muted); margin:8px 0 18px;">Kamu sudah masuk ke kolam lomba. Tunggu guru menekan tombol <strong>Mulai Lomba</strong> ya!</p>
+        <div style="background:#e0f2fe; color:#0369a1; padding:10px 16px; border-radius:12px; font-weight:700; display:inline-block;">
+          ⏳ Menunggu aba-aba mulai dari guru...
+        </div>
+      </div>
+
+      <!-- Area Soal Aktif Siswa -->
+      <div id="student-quiz-box" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <span id="student-q-progress" style="font-weight:800; color:var(--primary);">Soal 1 dari 5</span>
+          <span id="student-score-pill" style="background:#dcfce7; color:#166534; padding:4px 12px; border-radius:99px; font-weight:800; font-size:0.88rem;">Benar: 0</span>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:18px; margin-bottom:16px;">
+          <p id="student-q-text" style="font-size:1.1rem; font-weight:700; line-height:1.5;"></p>
+          <div id="student-q-img-wrap" class="hidden" style="margin-top:12px; text-align:center;">
+            <img id="student-q-img" src="" alt="Gambar Soal" style="max-width:100%; max-height:240px; border-radius:10px; border:1px solid #cbd5e1;" />
+          </div>
+        </div>
+
+        <div id="student-options-list"></div>
+        <div id="student-feedback" class="feedback-toast hidden"></div>
+      </div>
+
+      <!-- Layar Siswa Selesai Semua Soal -->
+      <div id="student-done-box" class="hidden" style="text-align:center; padding:26px 10px;">
+        <div style="font-size:3rem; margin-bottom:8px;">🏁</div>
+        <h2>Kamu Sudah Mencapai Garis Finis!</h2>
+        <p id="student-done-summary" style="color:var(--muted); margin:10px 0 18px; font-size:1rem;"></p>
+        <p style="font-size:0.9rem; color:var(--primary-dark); font-weight:700;">Menunggu teman lainnya selesai untuk menampilkan Podium Juara...</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TAMPILAN 4: PODIUM JUARA OTOMATIS
+  ========================================================== -->
+  <section id="view-podium" class="hidden">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:0.9rem; font-weight:800; color:var(--accent); letter-spacing:1px;">🎉 HASIL AKHIR LOMBA RENANG MATEMATIKA 🎉</div>
+      <h1 style="margin:6px 0 4px;">Podium Juara Kelas</h1>
+      <p style="color:var(--muted); font-size:0.92rem;">Peringkat ditentukan berdasarkan jumlah jawaban benar terbanyak dan waktu tercepat.</p>
+
+      <div class="podium-stage" id="podium-stage"></div>
+
+      <div style="text-align:left; margin-top:20px;">
+        <h3 style="margin-bottom:8px;">📊 Tabel Peringkat Seluruh Peserta</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Peringkat</th>
+                <th>Peserta Didik</th>
+                <th>Jawaban Benar</th>
+                <th>Waktu Selesai</th>
+              </tr>
+            </thead>
+            <tbody id="podium-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top:24px; display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <button id="btn-reset-race" class="btn-primary hidden" onclick="resetRaceForReplay()">🔄 Main Ulang di Room Ini</button>
+        <button class="btn-outline" onclick="exitToGate()">🏠 Kembali ke Gerbang Masuk</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- =========================================================
+     MODAL AKSES MODE GURU (BUAT PIN BARU / MASUK ROOM LAMA)
+========================================================== -->
+<div id="teacher-modal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3>🔐 Akses Mode Guru</h3>
+      <button class="btn-outline btn-sm" onclick="closeTeacherModal()">✕</button>
+    </div>
+
+    <div class="tab-row">
+      <button id="tab-create-room" class="tab-btn active" onclick="switchTeacherTab('create')">Buat Room Baru</button>
+      <button id="tab-open-room" class="tab-btn" onclick="switchTeacherTab('open')">Buka Room Lama</button>
+    </div>
+
+    <!-- Form Buat Room Baru (Guru Bikin PIN Sendiri) -->
+    <div id="panel-create-room">
+      <div class="form-group">
+        <label>Judul Kuis / Materi</label>
+        <input type="text" id="new-room-title" placeholder="Contoh: Kuis SPLDV Kelas 8B" />
+      </div>
+      <div class="form-group">
+        <label>Buat Kode Room (Tanpa Spasi)</label>
+        <input type="text" id="new-room-code" placeholder="Contoh: MTK8B" style="text-transform:uppercase; font-weight:800;" maxlength="12" />
+      </div>
+      <div class="form-group">
+        <label>Buat PIN Rahasia Guru Anda</label>
+        <input type="password" id="new-room-pin" placeholder="Minimal 4 angka/huruf (Contoh: 2026)" maxlength="12" />
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="createTeacherRoom()">✨ Buat Room & Kelola Soal</button>
+    </div>
+
+    <!-- Form Buka Room yang Sudah Ada -->
+    <div id="panel-open-room" class="hidden">
+      <div class="form-group">
+        <label>Kode Room Anda</label>
+        <input type="text" id="open-room-code" placeholder="Masukkan Kode Room" style="text-transform:uppercase; font-weight:800;" />
+      </div>
+      <div class="form-group">
+        <label>PIN Rahasia Guru</label>
+        <input type="password" id="open-room-pin" placeholder="Masukkan PIN Room" />
+      </div>
+      <button class="btn-success" style="width:100%;" onclick="loginTeacherRoom()">🔓 Masuk ke Dasbor Guru</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // 1. TEMPELKAN KODE FIREBASE CONFIG ANDA DI BAWAH INI
+  // =========================================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyAewckiR-0EXFcp5Dnnat0agSaBQUlj1SQ",
+    authDomain: "swim-and-solve.firebaseapp.com",
+    databaseURL: "https://swim-and-solve-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "swim-and-solve",
+    storageBucket: "swim-and-solve.firebasestorage.app",
+    messagingSenderId: "656562312060",
+    appId: "1:656562312060:web:5ef5e336291a8748928af9"
+  };
+
+  let db = null;
+  if (firebaseConfig.apiKey === "TEMPEL_API_KEY_DISINI") {
+    document.getElementById("firebase-warning").classList.remove("hidden");
+  } else {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+  }
+
+  // =========================================================================
+  // 2. GENERATOR KARAKTER SVG (4 HEWAN x 4 WARNA)
+  // =========================================================================
+  const COLOR_PALETTES = {
+    yellow: { name: "Kuning Cerah", main: "#facc15", dark: "#ca8a04", accent: "#fb923c" },
+    blue:   { name: "Biru Laut",    main: "#38bdf8", dark: "#0284c7", accent: "#fde047" },
+    green:  { name: "Hijau Mint",   main: "#4ade80", dark: "#16a34a", accent: "#facc15" },
+    pink:   { name: "Merah Muda",   main: "#f472b6", dark: "#db2777", accent: "#fde047" }
+  };
+
+  const CHAR_NAMES = { duck: "Bebek", frog: "Katak", turtle: "Kura-kura", swan: "Angsa" };
+
+  function getCharacterSVG(type, colorKey, size = 54) {
+    const p = COLOR_PALETTES[colorKey] || COLOR_PALETTES.yellow;
+    if (type === "duck") {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">
+        <ellipse cx="30" cy="40" rx="20" ry="14" fill="${p.main}" stroke="${p.dark}" stroke-width="2.5"/>
+        <circle cx="42" cy="24" r="11" fill="${p.main}" stroke="${p.dark}" stroke-width="2.5"/>
+        <path d="M51 23 Q60 23 58 28 Q52 30 50 27 Z" fill="${p.accent}" stroke="#9a3412" stroke-width="1.5"/>
+        <circle cx="45" cy="21" r="2.3" fill="#0f172a"/>
+        <path d="M22 38 Q32 33 36 42 Q26 46 22 38 Z" fill="${p.dark}" opacity="0.45"/>
+      </svg>`;
+    }
+    if (type === "frog") {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">
+        <ellipse cx="32" cy="38" rx="20" ry="15" fill="${p.main}" stroke="${p.dark}" stroke-width="2.5"/>
+        <circle cx="23" cy="21" r="7" fill="${p.main}" stroke="${p.dark}" stroke-width="2.5"/>
+        <circle cx="41" cy="21" r="7" fill="${p.main}" stroke="${p.dark}" stroke-width="2.5"/>
+        <circle cx="23" cy="21" r="3" fill="#0f172a"/>
+        <circle cx="41" cy="21" r="3" fill="#0f172a"/>
+        <path d="M22 40 Q32 47 42 40" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (type === "turtle") {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">
+        <ellipse cx="18" cy="46" rx="6" ry="4" fill="${p.accent}"/>
+        <ellipse cx="42" cy="46" rx="6" ry="4" fill="${p.accent}"/>
+        <circle cx="52" cy="36" r="7" fill="${p.accent}" stroke="${p.dark}" stroke-width="2"/>
+        <circle cx="54" cy="34" r="2" fill="#0f172a"/>
+        <path d="M12 42 C12 22, 48 22, 48 42 Z" fill="${p.main}" stroke="${p.dark}" stroke-width="2.5"/>
+        <line x1="30" y1="26" x2="30" y2="42" stroke="${p.dark}" stroke-width="2"/>
+        <line x1="16" y1="35" x2="44" y2="35" stroke="${p.dark}" stroke-width="2"/>
+      </svg>`;
+    }
+    // swan (Angsa)
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64">
+      <ellipse cx="28" cy="42" rx="19" ry="12" fill="${p.main}" stroke="${p.dark}" stroke-width="2.5"/>
+      <path d="M40 40 C43 28, 36 16, 46 15 C51 15, 52 20, 48 22" fill="none" stroke="${p.main}" stroke-width="7" stroke-linecap="round"/>
+      <path d="M40 40 C43 28, 36 16, 46 15 C51 15, 52 20, 48 22" fill="none" stroke="${p.dark}" stroke-width="2" stroke-linecap="round"/>
+      <polygon points="50,16 58,18 50,21" fill="${p.accent}"/>
+      <circle cx="46" cy="17" r="1.8" fill="#0f172a"/>
+    </svg>`;
+  }
+
+  // =========================================================================
+  // 3. STATE APLIKASI & NAVIGASI TAMPILAN
+  // =========================================================================
+  let selectedChar = "duck";
+  let selectedColor = "yellow";
+  let currentRole = null; // 'teacher' | 'student'
+  let currentRoomCode = null;
+  let currentRoomPin = null;
+  let currentPlayerId = null;
+  let roomQuestions = [];
+  let compressedImageBase64 = "";
+  let studentCurrentQIndex = 0;
+  let studentCorrectCount = 0;
+  let raceStartTimestamp = 0;
+  let roomListenerRef = null;
+  let prevWrongTriggers = {};
+
+  function showView(viewId) {
+    ["view-gate", "view-teacher-dashboard", "view-live-arena", "view-student-play", "view-podium"]
+      .forEach(id => document.getElementById(id).classList.add("hidden"));
+    document.getElementById(viewId).classList.remove("hidden");
+  }
+
+  function updateGatePreview() {
+    ["duck", "frog", "turtle", "swan"].forEach(ch => {
+      document.getElementById("thumb-" + ch).innerHTML = getCharacterSVG(ch, selectedColor, 42);
+    });
+    document.getElementById("gate-char-preview").innerHTML = getCharacterSVG(selectedChar, selectedColor, 68);
+    document.getElementById("gate-label-preview").textContent =
+      `${CHAR_NAMES[selectedChar]} — ${COLOR_PALETTES[selectedColor].name}`;
+  }
+
+  function selectChar(ch) {
+    selectedChar = ch;
+    document.querySelectorAll(".char-option").forEach(el => {
+      el.classList.toggle("active", el.dataset.char === ch);
+    });
+    updateGatePreview();
+  }
+
+  function selectColor(col) {
+    selectedColor = col;
+    document.querySelectorAll(".color-btn").forEach(el => {
+      el.classList.toggle("active", el.dataset.color === col);
+    });
+    updateGatePreview();
+  }
+
+  updateGatePreview();
+
+  // =========================================================================
+  // 4. LOGIKA MODAL & DASBOR GURU
+  // =========================================================================
+  function openTeacherModal() {
+    if (!db) return alert("Harap isi firebaseConfig terlebih dahulu.");
+    document.getElementById("teacher-modal").classList.remove("hidden");
+  }
+  function closeTeacherModal() {
+    document.getElementById("teacher-modal").classList.add("hidden");
+  }
+  function switchTeacherTab(tab) {
+    document.getElementById("tab-create-room").classList.toggle("active", tab === "create");
+    document.getElementById("tab-open-room").classList.toggle("active", tab === "open");
+    document.getElementById("panel-create-room").classList.toggle("hidden", tab !== "create");
+    document.getElementById("panel-open-room").classList.toggle("hidden", tab !== "open");
+  }
+
+  async function createTeacherRoom() {
+    const title = document.getElementById("new-room-title").value.trim() || "Kuis Matematika";
+    const code = document.getElementById("new-room-code").value.trim().toUpperCase().replace(/\s+/g, "");
+    const pin = document.getElementById("new-room-pin").value.trim();
+
+    if (!code || pin.length < 4) return alert("Isi Kode Room dan buat PIN minimal 4 karakter.");
+
+    const snap = await db.ref(`rooms/${code}`).once("value");
+    if (snap.exists()) return alert("Kode Room sudah dipakai. Gunakan kode lain atau buka lewat tab 'Buka Room Lama'.");
+
+    await db.ref(`rooms/${code}`).set({
+      title, pin, status: "waiting", createdAt: Date.now()
+    });
+
+    closeTeacherModal();
+    enterTeacherRoom(code, pin, title);
+  }
+
+  async function loginTeacherRoom() {
+    const code = document.getElementById("open-room-code").value.trim().toUpperCase().replace(/\s+/g, "");
+    const pin = document.getElementById("open-room-pin").value.trim();
+    if (!code || !pin) return alert("Masukkan Kode Room dan PIN Guru.");
+
+    const snap = await db.ref(`rooms/${code}`).once("value");
+    if (!snap.exists()) return alert("Kode Room tidak ditemukan.");
+    const data = snap.val();
+    if (data.pin !== pin) return alert("PIN Guru salah!");
+
+    closeTeacherModal();
+    enterTeacherRoom(code, pin, data.title || "Kuis Matematika");
+  }
+
+  function enterTeacherRoom(code, pin, title) {
+    currentRole = "teacher";
+    currentRoomCode = code;
+    currentRoomPin = pin;
+    document.getElementById("dash-room-title").textContent = title;
+    document.getElementById("dash-room-code").textContent = code;
+    document.getElementById("dash-room-pin").textContent = pin;
+    document.getElementById("arena-room-code").textContent = code;
+    document.getElementById("header-actions").innerHTML = `<span style="font-weight:800;color:var(--primary);">👨‍🏫 Mode Guru (${code})</span>`;
+
+    listenToRoomData(code);
+    showView("view-teacher-dashboard");
+  }
+
+  // Kompresi Otomatis Gambar Soal menjadi Base64 ringan (lebar maks 500px)
+  function handleImageUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const MAX_W = 500;
+        let w = img.width, h = img.height;
+        if (w > MAX_W) { h = Math.round((h * MAX_W) / w); w = MAX_W; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        compressedImageBase64 = canvas.toDataURL("image/jpeg", 0.72);
+        document.getElementById("q-image-preview").src = compressedImageBase64;
+        document.getElementById("q-image-preview-wrap").classList.remove("hidden");
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearSelectedImage() {
+    compressedImageBase64 = "";
+    document.getElementById("q-image-input").value = "";
+    document.getElementById("q-image-preview-wrap").classList.add("hidden");
+  }
+
+  async function saveQuestion() {
+    const text = document.getElementById("q-text").value.trim();
+    const optA = document.getElementById("opt-A").value.trim();
+    const optB = document.getElementById("opt-B").value.trim();
+    const optC = document.getElementById("opt-C").value.trim();
+    const optD = document.getElementById("opt-D").value.trim();
+    const correct = document.getElementById("q-correct").value;
+    const editId = document.getElementById("edit-q-id").value;
+
+    if (!text || !optA || !optB || !optC || !optD) {
+      return alert("Harap lengkapi teks pertanyaan dan keempat opsi jawaban (A–D).");
+    }
+
+    const payload = {
+      text,
+      image: compressedImageBase64 || "",
+      options: { A: optA, B: optB, C: optC, D: optD },
+      correct
+    };
+
+    if (editId) {
+      await db.ref(`rooms/${currentRoomCode}/questions/${editId}`).update(payload);
+    } else {
+      await db.ref(`rooms/${currentRoomCode}/questions`).push(payload);
+    }
+    resetQuestionForm();
+  }
+
+  function editQuestion(qId) {
+    const q = roomQuestions.find(item => item.id === qId);
+    if (!q) return;
+    document.getElementById("edit-q-id").value = q.id;
+    document.getElementById("form-q-heading").textContent = "✏️ Edit Soal";
+    document.getElementById("cancel-edit-btn").classList.remove("hidden");
+    document.getElementById("q-text").value = q.text;
+    document.getElementById("opt-A").value = q.options.A;
+    document.getElementById("opt-B").value = q.options.B;
+    document.getElementById("opt-C").value = q.options.C;
+    document.getElementById("opt-D").value = q.options.D;
+    document.getElementById("q-correct").value = q.correct;
+
+    if (q.image) {
+      compressedImageBase64 = q.image;
+      document.getElementById("q-image-preview").src = q.image;
+      document.getElementById("q-image-preview-wrap").classList.remove("hidden");
+    } else {
+      clearSelectedImage();
+    }
+  }
+
+  async function deleteQuestion(qId) {
+    if (confirm("Hapus soal ini dari daftar?")) {
+      await db.ref(`rooms/${currentRoomCode}/questions/${qId}`).remove();
+    }
+  }
+
+  function resetQuestionForm() {
+    document.getElementById("edit-q-id").value = "";
+    document.getElementById("form-q-heading").textContent = "➕ Tambah Soal Baru";
+    document.getElementById("cancel-edit-btn").classList.add("hidden");
+    document.getElementById("q-text").value = "";
+    ["A", "B", "C", "D"].forEach(k => document.getElementById("opt-" + k).value = "");
+    document.getElementById("q-correct").value = "A";
+    clearSelectedImage();
+  }
+
+  function renderTeacherQuestions(questionsObj) {
+    const container = document.getElementById("question-list-container");
+    roomQuestions = questionsObj
+      ? Object.entries(questionsObj).map(([id, val]) => ({ id, ...val }))
+      : [];
+    document.getElementById("q-count").textContent = roomQuestions.length;
+
+    if (roomQuestions.length === 0) {
+      container.innerHTML = `<p style="color:var(--muted);">Belum ada soal. Tambahkan soal di formulir sebelah kiri.</p>`;
+      return;
+    }
+
+    container.innerHTML = roomQuestions.map((q, idx) => `
+      <div class="q-item">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <strong>${idx + 1}. ${q.text}</strong>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button class="btn-outline btn-sm" onclick="editQuestion('${q.id}')">Edit</button>
+            <button class="btn-danger btn-sm" onclick="deleteQuestion('${q.id}')">Hapus</button>
+          </div>
+        </div>
+        ${q.image ? `<img src="${q.image}" style="max-height:90px; border-radius:8px; margin-top:8px; display:block;" />` : ""}
+        <div style="font-size:0.86rem; color:#475569; margin-top:6px;">
+          A: ${q.options.A} | B: ${q.options.B} | C: ${q.options.C} | D: ${q.options.D}
+        </div>
+        <span class="q-badge">Kunci: ${q.correct}</span>
+      </div>
+    `).join("");
+  }
+
+  // =========================================================================
+  // 5. LIVE ARENA GURU & LOGIKA BALAP RENANG REAL-TIME
+  // =========================================================================
+  function goToLiveArena() {
+    if (roomQuestions.length === 0) return alert("Tambahkan minimal 1 soal sebelum membuka Live Arena.");
+    showView("view-live-arena");
+  }
+  function backToDashboard() {
+    showView("view-teacher-dashboard");
+  }
+
+  async function startRace() {
+    await db.ref(`rooms/${currentRoomCode}`).update({
+      status: "playing",
+      startTime: Date.now()
+    });
+  }
+
+  async function finishRace() {
+    await db.ref(`rooms/${currentRoomCode}`).update({ status: "finished" });
+  }
+
+  async function resetRaceForReplay() {
+    const snap = await db.ref(`rooms/${currentRoomCode}/players`).once("value");
+    const updates = { status: "waiting", startTime: 0 };
+    if (snap.exists()) {
+      Object.keys(snap.val()).forEach(pid => {
+        updates[`players/${pid}/correctCount`] = 0;
+        updates[`players/${pid}/answeredCount`] = 0;
+        updates[`players/${pid}/finished`] = false;
+        updates[`players/${pid}/finishTime`] = 0;
+        updates[`players/${pid}/wrongTrigger`] = 0;
+      });
+    }
+    prevWrongTriggers = {};
+    await db.ref(`rooms/${currentRoomCode}`).update(updates);
+    showView("view-live-arena");
+  }
+
+  function renderLiveArena(roomData) {
+    const playersObj = roomData.players || {};
+    const playerEntries = Object.entries(playersObj);
+    const totalQ = roomQuestions.length || 1;
+    const statusBadge = document.getElementById("arena-status-badge");
+
+    if (roomData.status === "waiting") {
+      statusBadge.textContent = `Menunggu Siswa (${playerEntries.length} Bergabung)`;
+      statusBadge.style.background = "#0284c7";
+    } else if (roomData.status === "playing") {
+      statusBadge.textContent = "🔥 Lomba Sedang Berlangsung!";
+      statusBadge.style.background = "#16a34a";
+    }
+
+    const lanesBox = document.getElementById("swim-lanes-container");
+    if (playerEntries.length === 0) {
+      lanesBox.innerHTML = `<div style="text-align:center; color:#fff; padding:40px 10px; font-weight:700;">
+        Menunggu peserta didik bergabung menggunakan Kode Room <strong>${currentRoomCode}</strong>...
+      </div>`;
+      return;
+    }
+
+    // Cek apakah semua pemain sudah menyelesaikan soal saat lomba berlangsung
+    if (roomData.status === "playing" && currentRole === "teacher") {
+      const allFinished = playerEntries.every(([, p]) => p.finished === true);
+      if (allFinished) {
+        setTimeout(() => finishRace(), 1600);
+      }
+    }
+
+    lanesBox.innerHTML = playerEntries.map(([pid, p]) => {
+      const pct = Math.min(88, Math.round(((p.correctCount || 0) / totalQ) * 86) + 2);
+      const isNewWrong = p.wrongTrigger && prevWrongTriggers[pid] && p.wrongTrigger !== prevWrongTriggers[pid];
+      prevWrongTriggers[pid] = p.wrongTrigger || 0;
+
+      return `
+        <div class="swim-lane">
+          <div class="finish-line"></div>
+          <div id="swimmer-${pid}" class="swimmer-unit ${isNewWrong ? "sinking" : ""}" style="left:${pct}%;">
+            ${isNewWrong ? `<div class="splash-bubble">💦 Byur! Salah!</div>` : ""}
+            <div class="swimmer-tag">${p.name} (${p.correctCount || 0}/${totalQ})</div>
+            <div class="swimmer-sprite">${getCharacterSVG(p.character, p.color, 46)}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // =========================================================================
+  // 6. ALUR BERMAIN PESERTA DIDIK
+  // =========================================================================
+  async function joinGameAsStudent() {
+    if (!db) return alert("Harap isi firebaseConfig terlebih dahulu.");
+    const name = document.getElementById("student-name").value.trim();
+    const code = document.getElementById("student-room").value.trim().toUpperCase().replace(/\s+/g, "");
+
+    if (!name || !code) return alert("Isi Nama dan Kode Room terlebih dahulu.");
+
+    const snap = await db.ref(`rooms/${code}`).once("value");
+    if (!snap.exists()) return alert("Kode Room tidak ditemukan. Periksa kembali kode dari guru.");
+
+    currentRole = "student";
+    currentRoomCode = code;
+    studentCorrectCount = 0;
+    studentCurrentQIndex = 0;
+
+    const newPlayerRef = db.ref(`rooms/${code}/players`).push();
+    currentPlayerId = newPlayerRef.key;
+
+    await newPlayerRef.set({
+      name,
+      character: selectedChar,
+      color: selectedColor,
+      correctCount: 0,
+      answeredCount: 0,
+      finished: false,
+      finishTime: 0,
+      wrongTrigger: 0,
+      joinedAt: Date.now()
+    });
+
+    document.getElementById("header-actions").innerHTML = `<span style="font-weight:800;color:var(--primary);">🏊 ${name} (${code})</span>`;
+    document.getElementById("student-lobby-avatar").innerHTML = getCharacterSVG(selectedChar, selectedColor, 64);
+    document.getElementById("student-lobby-welcome").textContent = `Halo, ${name}!`;
+
+    listenToRoomData(code);
+    showView("view-student-play");
+  }
+
+  function renderStudentQuestion() {
+    const total = roomQuestions.length;
+    if (studentCurrentQIndex >= total) {
+      document.getElementById("student-quiz-box").classList.add("hidden");
+      document.getElementById("student-done-box").classList.remove("hidden");
+      document.getElementById("student-done-summary").textContent =
+        `Kamu menjawab benar ${studentCorrectCount} dari ${total} soal.`;
+      return;
+    }
+
+    const q = roomQuestions[studentCurrentQIndex];
+    document.getElementById("student-q-progress").textContent = `Soal ${studentCurrentQIndex + 1} dari ${total}`;
+    document.getElementById("student-score-pill").textContent = `Benar: ${studentCorrectCount}`;
+    document.getElementById("student-q-text").textContent = q.text;
+
+    const imgWrap = document.getElementById("student-q-img-wrap");
+    if (q.image) {
+      document.getElementById("student-q-img").src = q.image;
+      imgWrap.classList.remove("hidden");
+    } else {
+      imgWrap.classList.add("hidden");
+    }
+
+    document.getElementById("student-feedback").classList.add("hidden");
+    const optList = document.getElementById("student-options-list");
+    optList.innerHTML = ["A", "B", "C", "D"].map(key => `
+      <button class="quiz-option-btn" onclick="submitStudentAnswer('${key}')">
+        <strong>${key}.</strong> &nbsp;${q.options[key]}
+      </button>
+    `).join("");
+  }
+
+  async function submitStudentAnswer(chosenKey) {
+    const buttons = document.querySelectorAll(".quiz-option-btn");
+    buttons.forEach(b => b.disabled = true);
+
+    const q = roomQuestions[studentCurrentQIndex];
+    const isCorrect = chosenKey === q.correct;
+    const fb = document.getElementById("student-feedback");
+    fb.classList.remove("hidden");
+
+    if (isCorrect) {
+      studentCorrectCount++;
+      fb.style.background = "#dcfce7";
+      fb.style.color = "#166534";
+      fb.textContent = "✅ Tepat sekali! Karaktermu berenang melaju!";
+    } else {
+      fb.style.background = "#fee2e2";
+      fb.style.color = "#991b1b";
+      fb.textContent = `💦 Kurang tepat (Jawaban: ${q.correct}). Karaktermu hampir tenggelam!`;
+    }
+
+    studentCurrentQIndex++;
+    const isFinished = studentCurrentQIndex >= roomQuestions.length;
+    const elapsedSec = raceStartTimestamp ? Math.max(1, Math.round((Date.now() - raceStartTimestamp) / 1000)) : 0;
+
+    const updateData = {
+      correctCount: studentCorrectCount,
+      answeredCount: studentCurrentQIndex,
+      finished: isFinished
+    };
+    if (!isCorrect) updateData.wrongTrigger = Date.now();
+    if (isFinished) updateData.finishTime = elapsedSec;
+
+    await db.ref(`rooms/${currentRoomCode}/players/${currentPlayerId}`).update(updateData);
+
+    setTimeout(() => {
+      renderStudentQuestion();
+    }, 1100);
+  }
+
+  // =========================================================================
+  // 7. SINKRONISASI REAL-TIME & RENDER PODIUM JUARA
+  // =========================================================================
+  function listenToRoomData(code) {
+    if (roomListenerRef) roomListenerRef.off();
+    roomListenerRef = db.ref(`rooms/${code}`);
+
+    roomListenerRef.on("value", snap => {
+      const data = snap.val();
+      if (!data) return;
+
+      renderTeacherQuestions(data.questions || {});
+      raceStartTimestamp = data.startTime || Date.now();
+
+      if (currentRole === "teacher") {
+        renderLiveArena(data);
+        if (data.status === "finished") {
+          renderPodium(data);
+          showView("view-podium");
+        }
+      } else if (currentRole === "student") {
+        if (data.status === "waiting") {
+          studentCurrentQIndex = 0;
+          studentCorrectCount = 0;
+          document.getElementById("student-lobby-box").classList.remove("hidden");
+          document.getElementById("student-quiz-box").classList.add("hidden");
+          document.getElementById("student-done-box").classList.add("hidden");
+          showView("view-student-play");
+        } else if (data.status === "playing") {
+          if (!document.getElementById("student-lobby-box").classList.contains("hidden")) {
+            document.getElementById("student-lobby-box").classList.add("hidden");
+            document.getElementById("student-quiz-box").classList.remove("hidden");
+            renderStudentQuestion();
+          }
+        } else if (data.status === "finished") {
+          renderPodium(data);
+          showView("view-podium");
+        }
+      }
+    });
+  }
+
+  function renderPodium(roomData) {
+    const players = Object.values(roomData.players || {});
+    const totalQ = roomQuestions.length || 1;
+
+    // Urutkan: Jawaban benar terbanyak, lalu waktu tercepat
+    players.sort((a, b) => {
+      if ((b.correctCount || 0) !== (a.correctCount || 0)) {
+        return (b.correctCount || 0) - (a.correctCount || 0);
+      }
+      const timeA = a.finishTime || 99999;
+      const timeB = b.finishTime || 99999;
+      return timeA - timeB;
+    });
+
+    const top3 = [players[1], players[0], players[2]]; // Urutan visual podium: Juara 2 (kiri), Juara 1 (tengah), Juara 3 (kanan)
+    const rankClasses = ["rank-2", "rank-1", "rank-3"];
+    const rankLabels = ["🥈 Juara 2", "👑 Juara 1", "🥉 Juara 3"];
+
+    document.getElementById("podium-stage").innerHTML = top3.map((p, idx) => {
+      if (!p) return `<div class="podium-col ${rankClasses[idx]}"><div class="podium-block">${rankLabels[idx]}<div style="font-size:0.85rem;font-weight:600;">-</div></div></div>`;
+      return `
+        <div class="podium-col ${rankClasses[idx]}">
+          <div style="margin-bottom:6px;">${getCharacterSVG(p.character, p.color, 58)}</div>
+          <div style="font-weight:800; font-size:0.95rem; margin-bottom:6px;">${p.name}</div>
+          <div class="podium-block">
+            <div style="font-size:1.1rem;">${rankLabels[idx]}</div>
+            <div style="font-size:0.85rem; font-weight:700; margin-top:4px;">${p.correctCount || 0}/${totalQ} Benar</div>
+            <div style="font-size:0.78rem; opacity:0.9;">${p.finishTime ? p.finishTime + " detik" : "Selesai"}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("podium-table-body").innerHTML = players.map((p, i) => `
+      <tr>
+        <td><strong>#${i + 1}</strong></td>
+        <td style="display:flex; align-items:center; gap:10px;">
+          ${getCharacterSVG(p.character, p.color, 34)} <strong>${p.name}</strong>
+        </td>
+        <td>${p.correctCount || 0} / ${totalQ} Soal</td>
+        <td>${p.finishTime ? p.finishTime + " detik" : "-"}</td>
+      </tr>
+    `).join("");
+
+    document.getElementById("btn-reset-race").classList.toggle("hidden", currentRole !== "teacher");
+  }
+
+  function exitToGate() {
+    if (roomListenerRef) roomListenerRef.off();
+    currentRole = null;
+    currentRoomCode = null;
+    currentPlayerId = null;
+    document.getElementById("header-actions").innerHTML = `<button class="btn-outline btn-sm" onclick="openTeacherModal()">🔐 Mode Guru</button>`;
+    showView("view-gate");
+  }
+</script>
+</body>
+</html>
